@@ -3,13 +3,15 @@ package main
 import (
 	"context"
 	"flag"
-	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"time"
 
 	"github.com/elnormous/contenttype"
 )
+
+const readHeaderTimeout = 3 * time.Second
 
 func main() {
 	ctx := context.Background()
@@ -23,13 +25,13 @@ func main() {
 
 	server := &http.Server{
 		Addr:              getAddr(),
-		ReadHeaderTimeout: 3 * time.Second,
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
 	http.HandleFunc("/", handler)
 	err := server.ListenAndServe()
 	if err != nil {
-		fmt.Print(err)
+		log.Print(err)
 	}
 }
 
@@ -61,7 +63,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeBody(w, contentType.String(), stateFormat)
+	err = writeBody(w, contentType.String(), stateFormat)
+	if err != nil {
+		log.Print(err)
+	}
 }
 
 func getAddr() string {

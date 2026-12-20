@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+//nolint:paralleltest // A test that calls t.Setenv cannot run in parallel.
 func TestGetAddr(t *testing.T) {
 	tests := []string{
 		":8080",
@@ -12,7 +13,7 @@ func TestGetAddr(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		_ = os.Setenv("SYSTEMD_STATE_ADDR", test)
+		t.Setenv("SYSTEMD_STATE_ADDR", test)
 		addr := getAddr()
 
 		if addr != test {
@@ -22,7 +23,14 @@ func TestGetAddr(t *testing.T) {
 }
 
 func TestGetAddrUnset(t *testing.T) {
-	_ = os.Unsetenv("SYSTEMD_STATE_ADDR")
+	// t.Setenv restores the variable when the test ends.
+	t.Setenv("SYSTEMD_STATE_ADDR", "")
+
+	err := os.Unsetenv("SYSTEMD_STATE_ADDR")
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	addr := getAddr()
 
 	if addr != ":80" {
