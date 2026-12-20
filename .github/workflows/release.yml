@@ -7,12 +7,9 @@ on:
     types:
       - completed
 permissions:
-  actions: read
   contents: write
   id-token: write
-  packages: write
   pages: write
-  security-events: write
 jobs:
   bump-version:
     # workflow_run fires on every completed run, also a failed one.
@@ -102,7 +99,7 @@ jobs:
         uses: actions/deploy-pages@v5
       - name: Post status to Google Chat
         if: ${{ always() }}
-        uses: containrrr/shoutrrr-action@v1.0.115
+        uses: containrrr/shoutrrr-action@v1.0.116
         with:
           url: "${{ secrets.WATCHTOWER_NOTIFICATION_URL }}"
           message: "Released `${{ github.repository }}`@`${{ github.event.workflow_run.head_sha }}` as ${{ steps.version.outputs.tag }}: *${{ job.status }}*."
