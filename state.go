@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/coreos/go-systemd/v22/dbus"
 )
@@ -14,7 +15,12 @@ type SystemdState struct {
 // String gives the string value of the state ("running",
 // "maintenance", ...).
 func (s *SystemdState) String() string {
-	return s.Value.Value().(string)
+	value, ok := s.Value.Value().(string)
+	if !ok {
+		return "unknown"
+	}
+
+	return value
 }
 
 // IsRunning is true when the systemd state is running and false
@@ -27,14 +33,14 @@ func (s *SystemdState) IsRunning() bool {
 func State(ctx context.Context) (SystemdState, error) {
 	conn, err := dbus.NewSystemdConnectionContext(ctx)
 	if err != nil {
-		return SystemdState{}, err
+		return SystemdState{}, fmt.Errorf("connect to systemd: %w", err)
 	}
 
 	defer conn.Close()
 
 	p, err := conn.SystemStateContext(ctx)
 	if err != nil {
-		return SystemdState{}, err
+		return SystemdState{}, fmt.Errorf("get systemd state: %w", err)
 	}
 
 	return SystemdState{p}, nil

@@ -6,13 +6,14 @@ func getStatusAndFormat(state SystemdState, err error) (int, StateFormat) {
 	var stateFormat StateFormat
 	var status int
 
-	if err != nil {
+	switch {
+	case err != nil:
 		status = http.StatusServiceUnavailable
 		stateFormat = StateFormat{State: err.Error(), Label: "Error getting state"}
-	} else if state.IsRunning() {
+	case state.IsRunning():
 		status = http.StatusOK
 		stateFormat = StateFormat{State: state.String(), Label: "Systemd state"}
-	} else {
+	default:
 		status = http.StatusInternalServerError
 		stateFormat = StateFormat{State: state.String(), Label: "Systemd state"}
 	}

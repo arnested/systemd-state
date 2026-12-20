@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	htmlTemplate "html/template"
 	"io"
 	textTemplate "text/template"
@@ -13,24 +14,7 @@ type StateFormat struct {
 	State string `json:"state"`
 }
 
-func writeBody(w io.Writer, contentType string, stateFormat StateFormat) {
-	switch contentType {
-	case "text/plain":
-		writeTextBody(w, stateFormat)
-
-	case "application/json":
-		writeJSONBody(w, stateFormat)
-
-	case "text/html":
-		writeHTMLBody(w, stateFormat)
-
-	default:
-		writeHTMLBody(w, stateFormat)
-	}
-}
-
-func writeHTMLBody(w io.Writer, stateFormat StateFormat) {
-	tpl := `<!DOCTYPE html>
+const htmlBody = `<!DOCTYPE html>
 <html>
 	<head>
 		<title>{{.Label}}: {{.State}}</title>
@@ -41,17 +25,48 @@ func writeHTMLBody(w io.Writer, stateFormat StateFormat) {
 	</body>
 </html>`
 
-	t, _ := htmlTemplate.New("systemd-state").Parse(tpl)
-	_ = t.Execute(w, stateFormat)
+const textBody = `{{.Label}}: {{.State}}`
+
+func writeBody(out io.Writer, contentType string, stateFormat StateFormat) error {
+	switch contentType {
+	case "text/plain":
+		return writeTextBody(out, stateFormat)
+
+	case "application/json":
+		return writeJSONBody(out, stateFormat)
+
+	default:
+		return writeHTMLBody(out, stateFormat)
+	}
 }
 
-func writeTextBody(w io.Writer, stateFormat StateFormat) {
-	tpl := `{{.Label}}: {{.State}}`
+func writeHTMLBody(out io.Writer, stateFormat StateFormat) error {
+	tpl := htmlTemplate.Must(htmlTemplate.New("systemd-state").Parse(htmlBody))
 
-	t, _ := textTemplate.New("systemd-state").Parse(tpl)
-	_ = t.Execute(w, stateFormat)
+	err := tpl.Execute(out, stateFormat)
+	if err != nil {
+		return fmt.Errorf("write HTML body: %w", err)
+	}
+
+	return nil
 }
 
-func writeJSONBody(w io.Writer, stateFormat StateFormat) {
-	_ = json.NewEncoder(w).Encode(stateFormat)
+func writeTextBody(out io.Writer, stateFormat StateFormat) error {
+	tpl := textTemplate.Must(textTemplate.New("systemd-state").Parse(textBody))
+
+	err := tpl.Execute(out, stateFormat)
+	if err != nil {
+		return fmt.Errorf("write text body: %w", err)
+	}
+
+	return nil
+}
+
+func writeJSONBody(out io.Writer, stateFormat StateFormat) error {
+	err := json.NewEncoder(out).Encode(stateFormat)
+	if err != nil {
+		return fmt.Errorf("write JSON body: %w", err)
+	}
+
+	return nil
 }

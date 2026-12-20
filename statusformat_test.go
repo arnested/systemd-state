@@ -6,14 +6,18 @@ import (
 	"testing"
 )
 
+var errSome = errors.New("some error")
+
 func TestStatusFormatSuccess(t *testing.T) {
+	t.Parallel()
+
 	testSet := []struct {
 		status int
 		label  string
 		state  string
 	}{
 		{http.StatusOK, "Systemd state", "running"},
-		{http.StatusInternalServerError, "Systemd state", "maintenance"},
+		{http.StatusInternalServerError, "Systemd state", stateMaintenance},
 	}
 
 	for _, set := range testSet {
@@ -34,7 +38,9 @@ func TestStatusFormatSuccess(t *testing.T) {
 }
 
 func TestStatusFormatError(t *testing.T) {
-	errorStatus, errorStateFormat := getStatusAndFormat(SystemdState{}, errors.New("some error"))
+	t.Parallel()
+
+	errorStatus, errorStateFormat := getStatusAndFormat(SystemdState{}, errSome)
 
 	if errorStatus != http.StatusServiceUnavailable {
 		t.Errorf("Expected status for maintenance to be \"%d\" but got \"%d\"", http.StatusServiceUnavailable, errorStatus)

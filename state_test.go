@@ -7,6 +7,8 @@ import (
 	"github.com/coreos/go-systemd/v22/dbus"
 )
 
+const stateMaintenance = "maintenance"
+
 func makeState(s string) SystemdState {
 	p := dbus.PropType(s)
 
@@ -14,6 +16,8 @@ func makeState(s string) SystemdState {
 }
 
 func TestStateIsRunning(t *testing.T) {
+	t.Parallel()
+
 	running := makeState("running")
 
 	if !running.IsRunning() {
@@ -24,7 +28,7 @@ func TestStateIsRunning(t *testing.T) {
 		"initializing",
 		"starting",
 		"degraded",
-		"maintenance",
+		stateMaintenance,
 		"stopping",
 		"offline",
 		"unknown",
@@ -40,12 +44,14 @@ func TestStateIsRunning(t *testing.T) {
 }
 
 func TestStateString(t *testing.T) {
+	t.Parallel()
+
 	stateStrings := []string{
 		"initializing",
 		"starting",
 		"running",
 		"degraded",
-		"maintenance",
+		stateMaintenance,
 		"stopping",
 		"offline",
 		"unknown",
@@ -61,6 +67,8 @@ func TestStateString(t *testing.T) {
 }
 
 func TestGetState(t *testing.T) {
+	t.Parallel()
+
 	_, err := State(context.Background())
 	if err != nil {
 		t.Skipf("Could not get state: %v", err)
